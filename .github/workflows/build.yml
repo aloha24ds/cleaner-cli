@@ -1,5 +1,8 @@
 name: Build binaries
 
+permissions:
+  contents: write
+
 on:
   release:
     types: [created]
