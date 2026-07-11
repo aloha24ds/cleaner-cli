@@ -1,0 +1,56 @@
+name: Build binaries
+
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            output_name: cleaner-linux
+          - os: windows-latest
+            output_name: cleaner-windows.exe
+          - os: macos-latest
+            output_name: cleaner-macos
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build binary
+        run: pyinstaller --onefile --name cleaner cleaner.py
+
+      - name: Rename output (Linux/macOS)
+        if: matrix.os != 'windows-latest'
+        run: mv dist/cleaner dist/${{ matrix.output_name }}
+
+      - name: Rename output (Windows)
+        if: matrix.os == 'windows-latest'
+        run: move dist\cleaner.exe dist\${{ matrix.output_name }}
+
+      - name: Upload to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.output_name }}
+
+      - name: Upload as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.output_name }}
+          path: dist/${{ matrix.output_name }}
